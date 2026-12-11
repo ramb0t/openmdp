@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenMDP — WebSerial Bench Control & Telemetry</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="5" fill="#111827" stroke="#38bdf8" stroke-width="1.5"/>
+          <path d="M5 17.5 L9.5 17.5 L12 9.5 L15.5 20 L18.5 12.5 L20.5 17.5 L23 17.5" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="brand-title">OpenMDP <span class="brand-sub">M01 Bench</span></div>
+          <div class="device-meta" id="device-meta">Disconnected</div>
+        </div>
+      </div>
+
+      <div class="status-cluster">
+        <span class="pill pill-mode" id="conn-pill">OFFLINE</span>
+        <span class="pill pill-rf" id="rf-pill">RF —</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <label class="control-inline" title="NDJSON telemetry stream rate">
+        <span>Stream</span>
+        <select id="stream-select" aria-label="Telemetry stream rate">
+          <option value="0">Poll (1 Hz)</option>
+          <option value="2">2 Hz</option>
+          <option value="5" selected>5 Hz</option>
+          <option value="10">10 Hz</option>
+        </select>
+      </label>
+
+      <label class="control-inline" title="Firmware host watchdog — auto-OFF if no explicit control action or WDT Ping arrives within timeout">
+        <span>WDT</span>
+        <select id="watchdog-select" aria-label="Host watchdog timeout">
+          <option value="0" selected>Off</option>
+          <option value="3000">3 s</option>
+          <option value="5000">5 s</option>
+          <option value="10000">10 s</option>
+        </select>
+      </label>
+
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-wdt-ping" title="Explicitly feed armed firmware host watchdog (no background keepalive runs)" disabled>
+        WDT Ping
+      </button>
+
+      <button type="button" class="btn btn-demo" id="btn-demo-toggle" title="Toggle built-in 4-channel interactive simulator">
+        Demo Mode
+      </button>
+
+      <button type="button" class="btn btn-primary" id="btn-usb-connect" title="Connect to OpenMDP M01 USB CDC (1209:0001)">
+        Connect USB
+      </button>
+
+      <button type="button" class="btn btn-estop" id="btn-all-off" title="Emergency ALL OFF — immediately disable every paired output (Ctrl+Shift+O)">
+        <span class="estop-dot" aria-hidden="true"></span>
+        ALL OFF
+      </button>
+    </div>
+  </header>
+
+  <div class="banner-info hidden" id="serial-banner" role="status"></div>
+
+  <main class="workspace">
+    <!-- Bench summary bar -->
+    <section class="summary-strip" aria-label="Bench Totals">
+      <div class="summary-metric">
+        <span class="metric-label">ACTIVE OUTPUTS</span>
+        <span class="metric-val mono" id="sum-active">0 / 0</span>
+      </div>
+      <div class="summary-metric">
+        <span class="metric-label">TOTAL PSU POWER</span>
+        <span class="metric-val mono" id="sum-psu-power">0.00 W</span>
+      </div>
+      <div class="summary-metric">
+        <span class="metric-label">TOTAL LOAD SINK</span>
+        <span class="metric-val mono" id="sum-load-power">0.00 W</span>
+      </div>
+      <div class="summary-metric">
+        <span class="metric-label">TELEMETRY RATE</span>
+        <span class="metric-val mono" id="sum-rate">—</span>
+      </div>
+      <div class="summary-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh">Poll Now</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-pause-graphs">Pause Graphs</button>
+      </div>
+    </section>
+
+    <!-- Live channel cards grid -->
+    <section class="channel-grid" id="channel-grid" aria-label="Bench Channels">
+      <!-- Populated dynamically from status slots -->
+    </section>
+
+    <!-- Bench Tools Drawer (Presets / Linked Groups / Limits & Cal Trim / NDJSON & SCPI Console) -->
+    <section class="tools-panel" aria-label="Bench Configuration and Console">
+      <div class="tabs-header" role="tablist">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="presets">Presets &amp; Flash</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="groups">Linked Groups</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="limits">Limits &amp; Cal Trim</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="console">NDJSON / SCPI Console</button>
+      </div>
+
+      <!-- Tab 1: Presets -->
+      <div class="tab-pane active" id="tab-presets" role="tabpanel">
+        <div class="pane-header-row">
+          <div>
+            <h2 class="pane-title">Bench Presets (Slots 0–3)</h2>
+            <p class="pane-note">Safety invariant: recalling a preset applies all saved setpoints and <strong>always forces outputs OFF</strong>.</p>
+          </div>
+          <div class="pane-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-presets-refresh">Refresh</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-flash-save">Save Config to Flash</button>
+          </div>
+        </div>
+        <div class="presets-grid" id="presets-grid"></div>
+      </div>
+
+      <!-- Tab 2: Linked Groups -->
+      <div class="tab-pane" id="tab-groups" role="tabpanel">
+        <div class="pane-header-row">
+          <div>
+            <h2 class="pane-title">Linked Channel Group</h2>
+            <p class="pane-note">Synchronize common ON/OFF and voltage tracking atomically across selected paired channels.</p>
+          </div>
+          <div class="pane-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-group-refresh">Query Group</button>
+          </div>
+        </div>
+        <div class="groups-layout">
+          <div class="subpanel">
+            <h3 class="subpanel-title">Membership &amp; Policy</h3>
+            <div class="mask-chips" id="group-mask-chips"></div>
+            <div class="checkbox-row">
+              <label class="toggle-check">
+                <input type="checkbox" id="group-common-on">
+                <span>Common ON/OFF (<code>common_on</code>)</span>
+              </label>
+              <label class="toggle-check">
+                <input type="checkbox" id="group-track-v">
+                <span>Track Voltage (<code>track_v</code>)</span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-group-save">Update Group Config</button>
+              <span class="mono muted" id="group-mask-readout">mask: 0x00</span>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <h3 class="subpanel-title">Group Actions (<code>group_set</code>)</h3>
+            <div class="field-row">
+              <label class="field">
+                <span>Tracked Voltage (V)</span>
+                <input type="number" id="group-set-v" step="0.01" min="0.01" max="60" value="5.00">
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-group-apply-v">Apply V to Group</button>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-success btn-sm" id="btn-group-on">Group ON</button>
+              <button type="button" class="btn btn-danger btn-sm" id="btn-group-off">Group OFF</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Limits & Cal Trim -->
+      <div class="tab-pane" id="tab-limits" role="tabpanel">
+        <div class="pane-header-row">
+          <div>
+            <h2 class="pane-title">Per-Channel Soft Limits &amp; Software Cal Trim</h2>
+            <p class="pane-note">Enforced inside M01 firmware below every interface. Over USB, soft limits can only be <strong>lowered</strong>; raising or clearing limits requires the M01 front panel.</p>
+          </div>
+          <label class="control-inline">
+            <span>Channel</span>
+            <select id="limits-ch-select" aria-label="Select channel for limits and calibration"></select>
+          </label>
+        </div>
+
+        <div class="limits-layout">
+          <div class="subpanel">
+            <h3 class="subpanel-title">Hardware Ratings vs. Effective Soft Limits</h3>
+            <div class="ratings-summary mono" id="limits-hard-info">—</div>
+            <div class="field-grid-3">
+              <label class="field">
+                <span>Soft Max V (V)</span>
+                <input type="number" id="lim-max-v" step="0.1" min="0.01" max="60" placeholder="lower only">
+              </label>
+              <label class="field">
+                <span>Soft Max I (A)</span>
+                <input type="number" id="lim-max-i" step="0.1" min="0.001" max="10" placeholder="lower only">
+              </label>
+              <label class="field">
+                <span>Soft Max P (W)</span>
+                <input type="number" id="lim-max-w" step="1" min="0.1" max="300" placeholder="lower only">
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-limits-apply">Tighten Soft Limits</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-limits-reset" disabled title="Raising or clearing soft limits requires the M01 front panel">Raise/Clear: Front Panel Only</button>
+            </div>
+          </div>
+
+          <div class="subpanel">
+            <div class="subpanel-head-inline">
+              <h3 class="subpanel-title">Software Calibration Trim (<code>cal_trim</code>)</h3>
+              <span class="pill pill-trim" id="cal-trimmed-badge">UNTRIMMED</span>
+            </div>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>V Offset (mV)</span>
+                <input type="number" id="cal-v-off" step="1" min="-2000" max="2000" value="0">
+              </label>
+              <label class="field">
+                <span>V Gain (ppm)</span>
+                <input type="number" id="cal-v-gain" step="50" min="-50000" max="50000" value="0">
+              </label>
+              <label class="field">
+                <span>I Offset (mA)</span>
+                <input type="number" id="cal-i-off" step="1" min="-1000" max="1000" value="0">
+              </label>
+              <label class="field">
+                <span>I Gain (ppm)</span>
+                <input type="number" id="cal-i-gain" step="50" min="-50000" max="50000" value="0">
+              </label>
+            </div>
+            <div class="cal-preview mono" id="cal-preview">10.000 V raw → 10.000 V trimmed • 1.000 A raw → 1.000 A trimmed</div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-cal-apply">Apply Cal Trim</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-cal-zero">Zero Trim</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-cal-flash-save">Persist to Flash</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: NDJSON / SCPI Console -->
+      <div class="tab-pane" id="tab-console" role="tabpanel">
+        <div class="console-toolbar">
+          <div class="quick-cmds">
+            <button type="button" class="chip-cmd" data-cmd='{"cmd":"info"}'>info</button>
+            <button type="button" class="chip-cmd" data-cmd='{"cmd":"status"}'>status</button>
+            <button type="button" class="chip-cmd" data-cmd="*IDN?">*IDN?</button>
+            <button type="button" class="chip-cmd" data-cmd="SYST:LINK?">SYST:LINK?</button>
+            <button type="button" class="chip-cmd" data-cmd="INST:CAT?">INST:CAT?</button>
+            <button type="button" class="chip-cmd" data-cmd="MEAS:ALL? (@1)">MEAS:ALL? (@1)</button>
+            <button type="button" class="chip-cmd" data-cmd="SENS:ENER? (@1)">SENS:ENER? (@1)</button>
+            <button type="button" class="chip-cmd" data-cmd="SYST:ERR?">SYST:ERR?</button>
+          </div>
+          <div class="console-filters">
+            <label class="toggle-check">
+              <input type="checkbox" id="console-hide-events" checked>
+              <span>Hide stream events</span>
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-console-clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="console-log mono" id="console-log" aria-live="polite"></div>
+
+        <form class="console-form" id="console-form">
+          <span class="console-prompt mono">&gt;</span>
+          <input
+            type="text"
+            id="console-input"
+            class="mono"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder='Enter NDJSON (e.g. {"cmd":"status"}) or SCPI (e.g. *IDN?, VOLT 5.0,(@1))'
+          >
+          <button type="submit" class="btn btn-primary btn-sm">Send</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-stack" id="toast-stack" aria-live="assertive"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
