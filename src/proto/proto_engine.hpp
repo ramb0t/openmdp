@@ -30,7 +30,7 @@ public:
     static constexpr size_t kTxBufSize = 512u;
     static constexpr uint8_t kErrQueueCap = 8u;
     static constexpr uint8_t kMaxStreamHz = 10u;
-    static constexpr const char* kFwVersion = "0.3.0";
+    static constexpr const char* kFwVersion = "0.4.0";
 
     // M2 compatibility overload (no persistent config store attached).
     void init(hal::UsbSerial& usb, radio::SlotManager& slots, uint32_t uid_hash) noexcept;

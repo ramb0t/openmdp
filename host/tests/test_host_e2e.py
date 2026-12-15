@@ -211,7 +211,7 @@ class TestOpenMdpHostE2E(unittest.TestCase):
                 self.assertTrue(info["ok"])
                 self.assertTrue(info["rf_ok"])
                 self.assertRegex(info["uid"], r"^[0-9A-F]{8}$")
-                self.assertEqual(info["fw"], "0.3.0")
+                self.assertEqual(info["fw"], "0.4.0")
                 paired = [s for s in info["slots"] if s["paired"]]
                 self.assertEqual(len(paired), 4)
 
@@ -432,7 +432,7 @@ class TestOpenMdpHostE2E(unittest.TestCase):
                 bench_res = mcp.call_tool("get_bench_status")
                 self.assertFalse(bench_res["isError"])
                 bench = json.loads(bench_res["content"][0]["text"])
-                self.assertEqual(bench["fw"], "0.3.0")
+                self.assertEqual(bench["fw"], "0.4.0")
                 self.assertEqual(bench["watchdog_ms"], 4000)
                 self.assertEqual(len(bench["slots"]), 4)
 

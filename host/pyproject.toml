@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openmdp-host"
-version = "0.3.0"
+version = "0.4.0"
 description = "Host CLI, Python client library, and MCP stdio server for OpenMDP power supply/load firmware"
 readme = "README.md"
 license = { text = "MIT" }

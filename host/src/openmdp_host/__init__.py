@@ -37,7 +37,7 @@ from openmdp_host.transport import (
     discover_port,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "MAX_SEQUENCE_STEPS",

@@ -7,7 +7,7 @@ inspection of the target M01 and Cortex-M3 toolchain measurements.
 
 The firmware replaces only the M01's application. The factory bootloader, the modules (P905,
 P906, L1060) and their firmware stay stock, and going back to Miniware's firmware must always be
-one DFU copy away. For current v0.3.x implemented features and exact command tables, see
+one DFU copy away. For current v0.4.0 implemented features and exact command tables, see
 [`../README.md`](../README.md) and [`user-guide.md`](user-guide.md). Prior ecosystem projects are
 surveyed in [`prior-art.md`](prior-art.md); the verified hardware map, register tables and radio
 protocol live in [`hardware-and-protocol.md`](hardware-and-protocol.md).
@@ -215,7 +215,8 @@ readings; setpoints on an unloaded module; then loaded sweeps against the L1060.
    `ScaleDIN/mdp-open-firmware` confirmed it remains unlicensed (all rights reserved, single
    2026-11-09 push, GD32F303VET6 + single P906 only, no USB/L1060, bundled with patched Miniware
    binaries), so OpenMDP proceeds 100% clean-room rather than forking or contributing there.
-2. The name: "OpenMDP" is already used by OpenMDP-RE for the same device.
+2. **Resolved:** Keeping the name **OpenMDP** (clean-room MIT replacement firmware, distinct from
+   the dormant GPL-3.0 `Nikolas-S/OpenMDP-RE` hardware-documentation repository).
 3. Stand alone, or offer this as OpenWare's M01 firmware?
 4. **Resolved:** Hardware inspection confirmed a genuine STM32F103VCT6
    (`DBGMCU_IDCODE` `0x10036414`, Cortex-M3 r1p1, 256 KiB flash, 48 KiB RAM, RDP off). PCB revision

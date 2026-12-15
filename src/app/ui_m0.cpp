@@ -557,7 +557,7 @@ std::string_view fmt_group_mask(std::span<char> out, uint8_t mask) noexcept {
 }
 
 // -----------------------------------------------------------------------------
-// Top Bar (y = 0..23) — M3: OpenMDP v0.3, RF n/m, USB, WDT, UID, BL%
+// Top Bar (y = 0..23) — M3: OpenMDP v0.4, RF n/m, USB, WDT, UID, BL%
 // -----------------------------------------------------------------------------
 
 void draw_top_bar(Canvas& c, const UiState& st, const DashboardViewData& data,

@@ -17,7 +17,7 @@ import {
   sanitizeName,
 } from './protocol.js';
 
-const FW_VERSION = '0.3.0';
+const FW_VERSION = '0.4.0';
 const DEMO_UID = '01234567';
 const MAX_DEMO_TRIM_V_OFF_MV = 500;
 const MAX_DEMO_TRIM_I_OFF_MA = 200;

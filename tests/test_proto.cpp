@@ -123,7 +123,7 @@ void test_scpi_end_to_end() {
     PCHECK(rig.slots.focused_slot() == 0u);
 
     // Identity & system queries
-    PCHECK(rig.send_cmd("*IDN?") == "OpenMDP,MDP-M01,4BAA43EE,0.3.0");
+    PCHECK(rig.send_cmd("*IDN?") == "OpenMDP,MDP-M01,4BAA43EE,0.4.0");
     PCHECK(rig.send_cmd("SYST:VERS?") == "1999.0");
     PCHECK(rig.send_cmd("SYST:CHAN:COUN?") == "4");
     PCHECK(rig.send_cmd("SYST:ERR?") == "0,\"No error\"");
@@ -203,7 +203,7 @@ void test_ndjson_control_limits_cal_trim() {
     // 1. info & status
     const std::string info = rig.send_cmd("{\"id\":1,\"cmd\":\"info\"}");
     PCHECK(info.find("\"id\":1") != std::string::npos);
-    PCHECK(info.find("\"0.3.0\"") != std::string::npos);
+    PCHECK(info.find("\"0.4.0\"") != std::string::npos);
     PCHECK(info.find("4BAA43EE") != std::string::npos);
 
     const std::string st = rig.send_cmd("{\"id\":2,\"cmd\":\"status\",\"ch\":4}");
@@ -374,7 +374,7 @@ void test_watchdog_stream_and_safety() {
     PCHECK(err_ovf.find("-363") != std::string::npos || err_ovf.rfind("0,", 0) != 0);
 
     // Engine stays completely healthy after oversized lines
-    PCHECK(rig.send_cmd("*IDN?") == "OpenMDP,MDP-M01,4BAA43EE,0.3.0");
+    PCHECK(rig.send_cmd("*IDN?") == "OpenMDP,MDP-M01,4BAA43EE,0.4.0");
 }
 
 void test_m3_presets_groups_and_config_proto() {
@@ -653,7 +653,7 @@ void test_safety_remediation_proto() {
         PCHECK(rig.send_cmd("SYST:ERR?").find("-203") != std::string::npos);
 
         // Read-only queries & OFF commands STILL succeed under Remote Lock!
-        PCHECK(rig.send_cmd("*IDN?") == "OpenMDP,MDP-M01,4BAA43EE,0.3.0");
+        PCHECK(rig.send_cmd("*IDN?") == "OpenMDP,MDP-M01,4BAA43EE,0.4.0");
         PCHECK(rig.send_cmd("{\"id\":9,\"cmd\":\"info\"}").find("\"remote_locked\":true") !=
                std::string::npos);
         PCHECK(rig.send_cmd("{\"id\":10,\"cmd\":\"all_off\"}").find("\"ok\":true") !=

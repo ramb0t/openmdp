@@ -14,9 +14,19 @@ if [[ ! -f "$ELF" ]]; then
     exit 1
 fi
 
-OBJDUMP="/opt/st/stm32cubeclt_1.21.0/GNU-tools-for-STM32/bin/arm-none-eabi-objdump"
-if [[ ! -x "$OBJDUMP" ]]; then
-    OBJDUMP="$(command -v arm-none-eabi-objdump)"
+OBJDUMP="$(command -v arm-none-eabi-objdump || true)"
+if [[ -z "$OBJDUMP" ]]; then
+    for cand in /opt/st/stm32cubeclt_*/GNU-tools-for-STM32/bin/arm-none-eabi-objdump \
+                /Applications/STM32CubeCLT*/GNU-tools-for-STM32/bin/arm-none-eabi-objdump; do
+        if [[ -x "$cand" ]]; then
+            OBJDUMP="$cand"
+            break
+        fi
+    done
+fi
+if [[ -z "$OBJDUMP" ]]; then
+    echo "ERROR: arm-none-eabi-objdump not found in PATH or STM32CubeCLT directories." >&2
+    exit 1
 fi
 
 # Verify all LOAD section LMAs stay inside [0x08008000, 0x0803C000) and check MSP.

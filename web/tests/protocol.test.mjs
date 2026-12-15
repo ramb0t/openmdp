@@ -89,7 +89,7 @@ test('MockOpenMdpEngine info and status schemas match src/proto/proto_engine.cpp
   const info = JSON.parse(infoLine);
   assert.equal(info.id, 1);
   assert.equal(info.ok, true);
-  assert.equal(info.fw, '0.3.0');
+  assert.equal(info.fw, '0.4.0');
   assert.equal(info.rf_ok, true);
   assert.ok(info.capabilities.includes('ndjson'));
   assert.ok(info.capabilities.includes('cal_trim'));
@@ -343,7 +343,7 @@ test('OpenMdpClient.configureWatchdog runs NO automatic background keepalive tim
 test('SCPI parser handles common, measure, source, load, and error queue commands', () => {
   const engine = new MockOpenMdpEngine();
 
-  assert.equal(engine.handleLine('*IDN?')[0], 'OpenMDP,MDP-M01,01234567,0.3.0');
+  assert.equal(engine.handleLine('*IDN?')[0], 'OpenMDP,MDP-M01,01234567,0.4.0');
   assert.equal(engine.handleLine('SYST:VERS?')[0], '1999.0');
   assert.equal(engine.handleLine('SYST:CHAN:COUN?')[0], '4');
   assert.match(engine.handleLine('SYST:LINK?')[0], /^1:ONLINE:100:0,/);
@@ -398,7 +398,7 @@ test('OpenMdpClient matches interleaved NDJSON requests, SCPI queries, and async
   try {
     const info = await client.info();
     assert.equal(info.ok, true);
-    assert.equal(info.fw, '0.3.0');
+    assert.equal(info.fw, '0.4.0');
 
     await client.setStream(10);
     // Wait briefly so several async stream events arrive
@@ -409,12 +409,12 @@ test('OpenMdpClient matches interleaved NDJSON requests, SCPI queries, and async
     // Request/response still matches cleanly while streaming is active
     const [st, idn] = await Promise.all([client.status(1), client.sendRaw('*IDN?')]);
     assert.equal(st.slots[0].ch, 1);
-    assert.equal(idn, 'OpenMDP,MDP-M01,01234567,0.3.0');
+    assert.equal(idn, 'OpenMDP,MDP-M01,01234567,0.4.0');
 
     // Late/orphan NDJSON reply MUST NOT poison a pending SCPI query
     const scpiPromise = client.sendRaw('*IDN?');
     client._handleIncomingLine('{"id":999999,"ok":true,"slots":[]}');
-    assert.equal(await scpiPromise, 'OpenMDP,MDP-M01,01234567,0.3.0');
+    assert.equal(await scpiPromise, 'OpenMDP,MDP-M01,01234567,0.4.0');
 
     // Error propagation via OpenMdpCommandError
     await assert.rejects(
